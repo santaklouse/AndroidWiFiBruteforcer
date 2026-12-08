@@ -28,7 +28,7 @@ class NetworkAdapter(private val networks: List<NetworkItem>) :
         holder.tvBssid.text = "BSSID: ${item.bssid} • ${item.signal} dBm"
 
         val (text, color) = when (item.status) {
-            Status.SUCCESS -> "✓ Пароль подошёл: ${item.passwordUsed}" to android.R.color.holo_green_dark
+            Status.SUCCESS -> "✓ Пароль найден: ${item.passwordUsed}" to android.R.color.holo_green_dark
             Status.TESTING -> "Проверка паролей…" to android.R.color.holo_orange_dark
             Status.FAILED -> "Ни один пароль не подошёл" to android.R.color.darker_gray
             Status.SECURED -> "Защищённая сеть • ожидает проверки" to android.R.color.darker_gray

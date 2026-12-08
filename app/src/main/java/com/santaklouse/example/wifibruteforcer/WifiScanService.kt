@@ -141,26 +141,33 @@ class WifiScanService : Service() {
             val ssid = result.SSID
             val bssid = result.BSSID
             if (ssid.isBlank() || bssid.isBlank()) return@forEach
+            val savedPassword = knownPassword(ssid, bssid)
             val existing = networkStates[bssid]
             if (existing == null) {
                 networkStates[bssid] = NetworkItem(
                     ssid = ssid,
                     bssid = bssid,
-                    status = initialStatus(result.capabilities),
+                    status = if (savedPassword != null) Status.SUCCESS else initialStatus(result.capabilities),
                     signal = result.level,
-                    capabilities = result.capabilities
+                    capabilities = result.capabilities,
+                    passwordUsed = savedPassword
                 )
             } else {
                 networkStates[bssid] = existing.copy(
                     ssid = ssid,
+                    status = if (savedPassword != null) Status.SUCCESS else existing.status,
                     signal = result.level,
-                    capabilities = result.capabilities
+                    capabilities = result.capabilities,
+                    passwordUsed = savedPassword ?: existing.passwordUsed
                 )
             }
         }
         publishNetworks()
 
-        for (result in scanResults.sortedByDescending { it.level }) {
+        for (result in scanResults.sortedWith(
+            compareByDescending<ScanResult> { knownPassword(it.SSID, it.BSSID) != null }
+                .thenByDescending { it.level }
+        )) {
             val ssid = result.SSID
             val bssid = result.BSSID
             if (ssid.isBlank() || bssid.isBlank()) continue

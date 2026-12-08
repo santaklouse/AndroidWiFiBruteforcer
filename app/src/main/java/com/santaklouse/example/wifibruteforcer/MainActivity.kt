@@ -227,10 +227,12 @@ class MainActivity : AppCompatActivity() {
             tvServiceStatus.text = "Сервис работает ✓"
             tvServiceStatus.setBackgroundColor(android.graphics.Color.parseColor("#C8E6C9"))
             tvServiceStatus.setTextColor(android.graphics.Color.parseColor("#2E7D32"))
+            appendLog("Сервис работает ✓")
         } else {
             tvServiceStatus.text = "Сервис остановлен"
             tvServiceStatus.setBackgroundColor(android.graphics.Color.parseColor("#FFCCCC"))
             tvServiceStatus.setTextColor(android.graphics.Color.parseColor("#D32F2F"))
+            appendLog("Сервис остановлен")
         }
     }
 
