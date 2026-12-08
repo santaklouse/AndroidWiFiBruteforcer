@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private val networks = mutableListOf<NetworkItem>()
 
     private lateinit var tvServiceStatus: TextView
+    private lateinit var tvAppVersion: TextView
     private lateinit var tvLogs: TextView
     private lateinit var scrollLogs: ScrollView
     private lateinit var tvLogTitle: TextView
@@ -106,6 +107,12 @@ class MainActivity : AppCompatActivity() {
 
         wifiManager = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
         devicePolicyManager = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        tvAppVersion = findViewById(R.id.tvAppVersion)
+        tvAppVersion.text = getString(
+            R.string.app_version_format,
+            BuildConfig.VERSION_NAME,
+            BuildConfig.VERSION_CODE
+        )
         tvServiceStatus = findViewById(R.id.tvServiceStatus)
         tvLogs = findViewById(R.id.tvLogs)
         scrollLogs = findViewById(R.id.scrollLogs)

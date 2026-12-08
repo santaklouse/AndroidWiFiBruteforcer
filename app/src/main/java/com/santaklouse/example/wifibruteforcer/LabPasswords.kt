@@ -2,15 +2,19 @@ package com.santaklouse.example.wifibruteforcer
 
 object LabPasswords {
     val values = listOf(
-        "MJEE0YLBHRF",
+        "87654321",
+        "88888888",
+        "00000000",
+        "11111111",
+        "22222222",
         "12345678",
+        "qwertyuiop",
+        "0987654321",
+        "1234567890",
         "password",
         "qwerty123",
-        "1234567890",
-        "88888888",
-        "11111111",
+        "password123",
         "qwertYuiop",
-        "0987654321",
-        "password123"
+        "MJEE0YLBHRF",
     )
 }

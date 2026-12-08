@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.wifi.ScanResult
 import android.net.wifi.SupplicantState
@@ -40,10 +41,12 @@ class WifiScanService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val SCAN_INTERVAL_MS = 30 * 60 * 1000L
         private const val CONNECTION_TIMEOUT_MS = 18_000L
+        private const val KNOWN_PASSWORDS_PREFERENCES = "known_wifi_passwords"
     }
 
     private lateinit var wifiManager: WifiManager
     private lateinit var devicePolicyManager: DevicePolicyManager
+    private lateinit var knownPasswords: SharedPreferences
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val cycleMutex = Mutex()
     private val testedBssids = mutableSetOf<String>()
@@ -69,6 +72,7 @@ class WifiScanService : Service() {
         super.onCreate()
         wifiManager = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
         devicePolicyManager = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        knownPasswords = getSharedPreferences(KNOWN_PASSWORDS_PREFERENCES, MODE_PRIVATE)
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, createNotification())
 
@@ -159,20 +163,29 @@ class WifiScanService : Service() {
         for (result in scanResults.sortedByDescending { it.level }) {
             val ssid = result.SSID
             val bssid = result.BSSID
-            if (ssid.isBlank() || bssid.isBlank() || bssid in testedBssids) continue
+            if (ssid.isBlank() || bssid.isBlank()) continue
             val security = securityType(result.capabilities)
             if (security == Security.OPEN || security == Security.UNSUPPORTED) {
                 testedBssids += bssid
                 continue
             }
 
+            val savedPassword = knownPassword(ssid, bssid)
+            if (savedPassword == null && bssid in testedBssids) continue
+
             networkStates[bssid] = networkStates.getValue(bssid).copy(status = Status.TESTING)
             publishNetworks()
-            sendLog("Проверяю $ssid ($bssid)")
+            sendLog(
+                if (savedPassword != null) "Проверяю сохранённый пароль для $ssid ($bssid)"
+                else "Проверяю $ssid ($bssid)"
+            )
 
             var workingPassword: String? = null
-            for ((index, password) in LabPasswords.values.withIndex()) {
-                sendLog("$ssid: попытка ${index + 1}/${LabPasswords.values.size}")
+            val passwordsToTry = savedPassword?.let(::listOf) ?: LabPasswords.values
+            for ((index, password) in passwordsToTry.withIndex()) {
+                if (savedPassword == null) {
+                    sendLog("$ssid: попытка ${index + 1}/${passwordsToTry.size}")
+                }
                 if (tryPassword(result, password, security)) {
                     workingPassword = password
                     break
@@ -184,11 +197,29 @@ class WifiScanService : Service() {
                 status = if (workingPassword != null) Status.SUCCESS else Status.FAILED,
                 passwordUsed = workingPassword
             )
-            if (workingPassword != null) sendLog("Успех: пароль для $ssid найден")
-            else sendLog("$ssid: список исчерпан")
+            if (workingPassword != null) {
+                saveKnownPassword(ssid, bssid, workingPassword)
+                sendLog(
+                    if (savedPassword != null) "Сохранённый пароль для $ssid подтверждён"
+                    else "Успех: пароль для $ssid найден"
+                )
+            } else if (savedPassword != null) {
+                sendLog("Сохранённый пароль для $ssid больше не подходит")
+            } else {
+                sendLog("$ssid: список исчерпан")
+            }
             publishNetworks()
         }
     }
+
+    private fun knownPassword(ssid: String, bssid: String): String? =
+        knownPasswords.getString(networkKey(ssid, bssid), null)
+
+    private fun saveKnownPassword(ssid: String, bssid: String, password: String) {
+        knownPasswords.edit().putString(networkKey(ssid, bssid), password).apply()
+    }
+
+    private fun networkKey(ssid: String, bssid: String) = "$ssid\u0000${bssid.lowercase()}"
 
     private enum class Security { OPEN, WPA_PSK, WPA3_SAE, WEP, UNSUPPORTED }
 

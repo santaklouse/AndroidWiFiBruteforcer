@@ -5,6 +5,16 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <TextView
+        android:id="@+id/tvAppVersion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:text="Версия N (сборка N)"
+        android:textColor="#757575"
+        android:textSize="12sp"
+        android:layout_marginBottom="8dp" />
+
     <!-- Индикатор состояния -->
     <TextView
         android:id="@+id/tvServiceStatus"
